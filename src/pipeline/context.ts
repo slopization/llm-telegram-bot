@@ -1,5 +1,6 @@
 import type { Attachment, NodeRecord } from "../db/repo.ts";
 import type { AdapterKind, ChatMessage, ImageInput } from "../providers/types.ts";
+import { strings } from "../strings.ts";
 
 function promptMessage(attachments: readonly Attachment[], text: string, seen: Set<string>) {
   const images: ImageInput[] = [];
@@ -13,6 +14,12 @@ function promptMessage(attachments: readonly Attachment[], text: string, seen: S
     : { role: "user" as const, text };
 }
 
+function promptText(node: NodeRecord): string {
+  return node.context === null || node.context.length === 0
+    ? node.text
+    : strings.historyPrompt(node.context, node.text);
+}
+
 function nodeMessages(
   node: NodeRecord,
   adapter: AdapterKind,
@@ -20,7 +27,7 @@ function nodeMessages(
   seen: Set<string>,
 ): ChatMessage[] {
   if (node.kind === "prompt")
-    return [promptMessage(attachments.get(node.id) ?? [], node.text, seen)];
+    return [promptMessage(attachments.get(node.id) ?? [], promptText(node), seen)];
   if (node.kind !== "answer") return [];
   if (node.transcript !== null && node.transcript.adapter === adapter) {
     return node.transcript.messages;

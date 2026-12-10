@@ -7,6 +7,7 @@ export type Selection =
   | { action: "back"; id: string }
   | { action: "cancel"; id: string }
   | { action: "recent"; id: string }
+  | { action: "history"; id: string }
   | { action: "provider"; id: string; provider: number }
   | { action: "all"; id: string; provider: number; page: number }
   | { action: "model"; id: string; provider: number; model: number };
@@ -19,6 +20,8 @@ export function encodeSelection(selection: Selection): string {
       return `x:${selection.id}`;
     case "recent":
       return `r:${selection.id}`;
+    case "history":
+      return `h:${selection.id}`;
     case "provider":
       return `p:${selection.id}:${selection.provider}`;
     case "all":
@@ -37,6 +40,7 @@ export function decodeSelection(data: string): Selection | undefined {
   if (action === "b" && numbers.length === 0) return { action: "back", id };
   if (action === "x" && numbers.length === 0) return { action: "cancel", id };
   if (action === "r" && numbers.length === 0) return { action: "recent", id };
+  if (action === "h" && numbers.length === 0) return { action: "history", id };
   if (action === "p" && numbers.length === 1 && first !== undefined) {
     return { action: "provider", id, provider: first };
   }
@@ -53,8 +57,12 @@ export function providerKeyboard(
   id: string,
   providers: readonly string[],
   recent?: string,
+  history?: number,
 ): InlineKeyboard {
   const keyboard = new InlineKeyboard();
+  if (history !== undefined) {
+    keyboard.text(strings.historyButton(history), encodeSelection({ action: "history", id })).row();
+  }
   if (recent !== undefined) {
     keyboard.text(strings.recentButton(recent), encodeSelection({ action: "recent", id })).row();
   }

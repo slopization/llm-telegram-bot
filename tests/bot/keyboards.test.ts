@@ -6,6 +6,7 @@ describe("selection callback data", () => {
     { action: "back", id: "abc" },
     { action: "cancel", id: "abc" },
     { action: "recent", id: "abc" },
+    { action: "history", id: "abc" },
     { action: "provider", id: "abc", provider: 1 },
     { action: "all", id: "abc", provider: 1, page: 3 },
     { action: "model", id: "abc", provider: 0, model: 42 },

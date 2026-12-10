@@ -27,6 +27,7 @@ export interface NodeRecord {
   sandboxRuns: number;
   costUsd: number | null;
   mode: PromptMode | null;
+  context: string[] | null;
   day: string;
   createdAt: number;
 }
@@ -56,6 +57,7 @@ export interface PendingRecord {
   nodeId: number;
   messageId: number;
   threadId: number | null;
+  history: number;
   createdAt: number;
 }
 
@@ -88,6 +90,7 @@ interface NodeRow {
   sandbox_runs: number;
   cost_usd: number | null;
   mode: PromptMode | null;
+  context: string | null;
   day: string;
   created_at: number;
 }
@@ -111,6 +114,7 @@ function toNode(row: NodeRow): NodeRecord {
     sandboxRuns: row.sandbox_runs,
     costUsd: row.cost_usd,
     mode: row.mode,
+    context: row.context === null ? null : (JSON.parse(row.context) as string[]),
     day: row.day,
     createdAt: row.created_at,
   };
@@ -160,6 +164,10 @@ export class Repo {
     this.db
       .prepare("UPDATE nodes SET provider = ?, model = ? WHERE id = ?")
       .run(provider, model, id);
+  }
+
+  setNodeContext(id: number, context: readonly string[]): void {
+    this.db.prepare("UPDATE nodes SET context = ? WHERE id = ?").run(JSON.stringify(context), id);
   }
 
   node(id: number): NodeRecord | undefined {
@@ -255,7 +263,7 @@ export class Repo {
     return row.spent;
   }
 
-  createPending(pending: Omit<PendingRecord, "createdAt">): void {
+  createPending(pending: Omit<PendingRecord, "history" | "createdAt">): void {
     this.db
       .prepare(
         `INSERT INTO pending (id, chat_id, user_id, node_id, message_id, thread_id, created_at)
@@ -281,6 +289,7 @@ export class Repo {
           node_id: number;
           message_id: number;
           thread_id: number | null;
+          history: number;
           created_at: number;
         }
       | undefined;
@@ -292,8 +301,13 @@ export class Repo {
       nodeId: row.node_id,
       messageId: row.message_id,
       threadId: row.thread_id,
+      history: row.history,
       createdAt: row.created_at,
     };
+  }
+
+  setPendingHistory(id: string, history: number): void {
+    this.db.prepare("UPDATE pending SET history = ? WHERE id = ?").run(history, id);
   }
 
   deletePending(id: string): boolean {

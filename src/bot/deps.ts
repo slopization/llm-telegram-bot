@@ -4,6 +4,7 @@ import type { Logger } from "../log.ts";
 import type { Provider } from "../providers/types.ts";
 import type { Sandbox } from "../sandbox/run.ts";
 import type { MediaSender } from "../telegram/media.ts";
+import type { ChatHistory } from "./history.ts";
 
 export interface TaskInfo {
   chatId: number;
@@ -63,4 +64,5 @@ export interface Deps {
   logger: Logger;
   shutdown: AbortSignal;
   tasks: Tasks;
+  history: ChatHistory;
 }

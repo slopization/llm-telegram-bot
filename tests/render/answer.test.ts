@@ -152,6 +152,12 @@ describe("appendFooter", () => {
     );
   });
 
+  it("adds the chat history count", () => {
+    expect(appendFooter("", "p", "m", { ...usage, cacheReadTokens: 0 }, 12)).toBe(
+      "<p><i>모델: p/m<br/>\n토큰: 입력 234, 출력 567<br/>\n최근 대화 12개 참고</i></p>",
+    );
+  });
+
   it("shows only the model when usage is unreported", () => {
     const unreported = {
       ...usage,

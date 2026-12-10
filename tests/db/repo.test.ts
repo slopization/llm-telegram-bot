@@ -93,6 +93,16 @@ describe("Repo", () => {
     expect(repo.deletePending("abc")).toBe(false);
   });
 
+  it("stores the pending history count and node context", () => {
+    const nodeId = repo.insertNode(node());
+    repo.createPending({ id: "abc", chatId: 1, userId: 10, nodeId, messageId: 5, threadId: null });
+    repo.setPendingHistory("abc", 20);
+    repo.setNodeContext(nodeId, ["[10:00] a: hi"]);
+
+    expect(repo.pending("abc")?.history).toBe(20);
+    expect(repo.node(nodeId)?.context).toEqual(["[10:00] a: hi"]);
+  });
+
   it("sums provider spending from a day onward", () => {
     repo.insertNode(node({ kind: "answer", provider: "claude", costUsd: 1.5, day: "2026-10-07" }));
     repo.insertNode(node({ kind: "answer", provider: "claude", costUsd: 0.5, day: "2026-10-14" }));

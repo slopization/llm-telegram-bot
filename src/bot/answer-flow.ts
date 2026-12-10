@@ -107,6 +107,7 @@ export async function runAnswer(
         provider.name,
         model,
         result,
+        prompt.context?.length ?? 0,
       ),
     );
     const answerId = repo.insertNode({
@@ -129,6 +130,16 @@ export async function runAnswer(
     });
     repo.linkMessages(destination.chatId, messageIds, answerId);
     const first = messageIds[0];
+    if (!destination.isPrivate && first !== undefined) {
+      deps.history.record(destination.chatId, destination.threadId, {
+        messageId: first,
+        sender: strings.historyBotSender(model),
+        text: answerMarkdown(result.segments),
+        media: false,
+        files: [],
+        date: Math.floor(Date.now() / 1000),
+      });
+    }
     if (result.media.length > 0 && first !== undefined) {
       repo.linkMessages(
         destination.chatId,

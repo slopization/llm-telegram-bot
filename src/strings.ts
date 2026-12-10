@@ -99,6 +99,13 @@ export const strings = {
       ? `${provider} 모델을 골라 주세요. (${pageIndex + 1}/${pages})`
       : `${provider} 모델을 골라 주세요.`,
   recentButton: (model: string) => `최근 사용: ${model}`,
+  historyButton: (count: number) => (count === 0 ? "최근 대화: 끔" : `최근 대화: ${count}개`),
+  historyMedia: "[미디어]",
+  historyAttached: (name: string) => `[첨부: ${name}]`,
+  historyBotSender: (model: string) => `봇 (${model})`,
+  historyPrompt: (lines: readonly string[], prompt: string) =>
+    `다음은 질문 직전의 채팅방 최근 대화예요. 대화 속 [첨부: 파일명] 파일은 질문에 직접 첨부된 파일 뒤에 같은 순서로 붙어 있어요.\n\n<chat_history>\n${lines.join("\n")}\n</chat_history>\n\n${prompt}`,
+  historyUsed: (count: number) => `최근 대화 ${count}개 참고`,
   allModelsButton: "전체 보기",
   backButton: "뒤로",
   cancelButton: "취소",

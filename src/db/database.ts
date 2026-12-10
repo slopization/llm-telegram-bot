@@ -63,6 +63,10 @@ const MIGRATIONS = [
   `
   ALTER TABLE nodes ADD COLUMN mode TEXT;
   `,
+  `
+  ALTER TABLE nodes ADD COLUMN context TEXT;
+  ALTER TABLE pending ADD COLUMN history INTEGER NOT NULL DEFAULT 0;
+  `,
 ];
 
 export function openDatabase(path: string): DatabaseSync {

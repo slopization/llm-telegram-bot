@@ -115,10 +115,13 @@ export function appendFooter(
   provider: string,
   model: string,
   usage: TokenUsage,
+  historyCount = 0,
 ): string {
-  const lines = [strings.modelUsed(provider, model), tokenLine(usage)].flatMap((line) =>
-    line === undefined ? [] : [escapeHtml(line)],
-  );
+  const lines = [
+    strings.modelUsed(provider, model),
+    tokenLine(usage),
+    historyCount > 0 ? strings.historyUsed(historyCount) : undefined,
+  ].flatMap((line) => (line === undefined ? [] : [escapeHtml(line)]));
   const footer = `<p><i>${lines.join("<br/>\n")}</i></p>`;
   return answer === "" ? footer : `${answer}\n${footer}`;
 }

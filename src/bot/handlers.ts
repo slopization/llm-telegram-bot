@@ -25,6 +25,7 @@ import { budgetText } from "./budget.ts";
 import { runCode } from "./code-flow.ts";
 import { helpText, startText } from "./commands.ts";
 import type { Deps, TaskInfo } from "./deps.ts";
+import { type HistoryEntry, historyContent, nextHistoryCount, resolveHistory } from "./history.ts";
 import {
   allModelsKeyboard,
   decodeSelection,
@@ -220,9 +221,60 @@ async function startConversation(
     threadId: threadOf(message) ?? null,
   });
   await ctx.reply(strings.chooseProvider, {
-    reply_markup: providerKeyboard(id, providerNames(deps), recentModel(deps, userId)),
+    reply_markup: providerKeyboard(
+      id,
+      providerNames(deps),
+      recentModel(deps, userId),
+      historyToggle(message.chat.type, 0),
+    ),
     reply_parameters: { message_id: message.message_id },
   });
+}
+
+function historyToggle(chatType: string | undefined, count: number): number | undefined {
+  return chatType === "private" ? undefined : count;
+}
+
+function recordHistory(deps: Deps, ctx: Context): void {
+  const message = ctx.message ?? ctx.editedMessage;
+  if (message === undefined || message.chat.type === "private") return;
+  const content = historyContent(message);
+  if (content === undefined) return;
+  const entry = {
+    messageId: message.message_id,
+    sender: senderName(message.from),
+    ...content,
+    date: message.date,
+  };
+  if (ctx.editedMessage !== undefined) deps.history.edit(message.chat.id, threadOf(message), entry);
+  else deps.history.record(message.chat.id, threadOf(message), entry);
+}
+
+async function attachHistory(
+  deps: Deps,
+  api: Context["api"],
+  nodeId: number,
+  history: readonly HistoryEntry[],
+): Promise<void> {
+  if (history.length === 0) return;
+  const attached = new Map(
+    (deps.repo.attachments([nodeId]).get(nodeId) ?? []).map((item) => [item.fileUniqueId, item]),
+  );
+  const resolved = await resolveHistory(history, deps.config.timezone, async (ref) => {
+    const existing = attached.get(ref.fileUniqueId);
+    if (existing !== undefined) return existing;
+    try {
+      return await downloadFile(api, deps.config.telegram.botToken, ref);
+    } catch (err) {
+      deps.logger.debug({ err, file: ref.name }, "history file skipped");
+      return undefined;
+    }
+  });
+  deps.repo.setNodeContext(nodeId, resolved.lines);
+  deps.repo.addAttachments(
+    nodeId,
+    resolved.attachments.filter((item) => !attached.has(item.fileUniqueId)),
+  );
 }
 
 function providerNames(deps: Deps): string[] {
@@ -432,9 +484,16 @@ async function choose(
     .catch((err: unknown) => deps.logger.debug({ err }, "selection delete failed"));
   deps.repo.setNodeModel(pending.nodeId, providerName, model);
   deps.repo.setPreference(pending.userId, providerName, model);
+  const history = deps.history.before(
+    pending.chatId,
+    pending.threadId ?? undefined,
+    pending.messageId,
+    pending.history,
+  );
   deps.tasks.track(
-    (signal) =>
-      runAnswer(
+    async (signal) => {
+      await attachHistory(deps, ctx.api, pending.nodeId, history);
+      await runAnswer(
         deps,
         ctx.api,
         {
@@ -448,7 +507,8 @@ async function choose(
           userId: pending.userId,
         },
         signal,
-      ),
+      );
+    },
     {
       chatId: pending.chatId,
       userId: pending.userId,
@@ -519,9 +579,23 @@ async function onCallback(ctx: CallbackContext, deps: Deps) {
           selection.id,
           providerNames(deps),
           recentModel(deps, pending.userId),
+          historyToggle(ctx.chat?.type, pending.history),
         ),
       });
       break;
+    case "history": {
+      const history = nextHistoryCount(pending.history);
+      deps.repo.setPendingHistory(pending.id, history);
+      await ctx.editMessageReplyMarkup({
+        reply_markup: providerKeyboard(
+          selection.id,
+          providerNames(deps),
+          recentModel(deps, pending.userId),
+          historyToggle(ctx.chat?.type, history),
+        ),
+      });
+      break;
+    }
     case "recent": {
       const preference = deps.repo.preference(pending.userId);
       if (preference !== undefined && providerNames(deps).includes(preference.provider)) {
@@ -554,6 +628,10 @@ async function onCallback(ctx: CallbackContext, deps: Deps) {
 export function registerHandlers(bot: Bot, deps: Deps): void {
   bot.use(async (ctx, next) => {
     if (isAllowed(deps, ctx)) await next();
+  });
+  bot.use(async (ctx, next) => {
+    recordHistory(deps, ctx);
+    await next();
   });
   bot.on("message", (ctx) => onMessage(ctx, deps));
   bot.on("callback_query:data", (ctx) => onCallback(ctx, deps));

@@ -21,6 +21,7 @@ function node(overrides: Partial<NodeRecord>): NodeRecord {
     sandboxRuns: 0,
     costUsd: null,
     mode: null,
+    context: null,
     day: "2026-10-14",
     createdAt: 0,
     ...overrides,
@@ -46,6 +47,14 @@ describe("buildMessages", () => {
 
     expect(buildMessages(chain, "gemini")[1]).toEqual(transcript.messages[0]);
     expect(buildMessages(chain, "anthropic")[1]).toEqual({ role: "assistant", text: "a" });
+  });
+
+  it("prepends the chat history snapshot to the prompt", () => {
+    const chain = [node({ text: "q", context: ["[10:00] a: hi", "[10:01] b: yo"] })];
+
+    expect(buildMessages(chain, "anthropic")[0]?.text).toBe(
+      "다음은 질문 직전의 채팅방 최근 대화예요. 대화 속 [첨부: 파일명] 파일은 질문에 직접 첨부된 파일 뒤에 같은 순서로 붙어 있어요.\n\n<chat_history>\n[10:00] a: hi\n[10:01] b: yo\n</chat_history>\n\nq",
+    );
   });
 
   it("merges consecutive user turns", () => {

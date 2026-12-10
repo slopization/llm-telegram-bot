@@ -5,6 +5,7 @@ import { Bot } from "grammy";
 import { registerMenu } from "./bot/commands.ts";
 import { Tasks } from "./bot/deps.ts";
 import { registerHandlers } from "./bot/handlers.ts";
+import { ChatHistory } from "./bot/history.ts";
 import { loadConfig } from "./config.ts";
 import { openDatabase } from "./db/database.ts";
 import { Repo } from "./db/repo.ts";
@@ -50,6 +51,7 @@ registerHandlers(bot, {
   logger: log,
   shutdown: shutdown.signal,
   tasks,
+  history: new ChatHistory(),
 });
 bot.catch((error) =>
   log.error({ err: error.error, updateId: error.ctx.update.update_id }, "update failed"),
