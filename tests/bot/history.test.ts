@@ -51,12 +51,12 @@ describe("ChatHistory", () => {
     expect(texts(history, 10, 10)).toEqual(["m1", "m2", "m3"]);
   });
 
-  it("drops the oldest messages past 50", () => {
+  it("drops the oldest messages past 200", () => {
     const history = new ChatHistory();
-    for (let id = 1; id <= 60; id++) history.record(1, undefined, entry(id));
+    for (let id = 1; id <= 210; id++) history.record(1, undefined, entry(id));
 
-    expect(texts(history, 100, 100)).toHaveLength(50);
-    expect(texts(history, 100, 100)[0]).toBe("m11");
+    expect(texts(history, 300, 300)).toHaveLength(200);
+    expect(texts(history, 300, 300)[0]).toBe("m11");
   });
 
   it("separates forum topics", () => {
@@ -85,8 +85,8 @@ describe("ChatHistory", () => {
 });
 
 describe("history helpers", () => {
-  it("cycles through off, 10, 20 and 50", () => {
-    expect([0, 10, 20, 50].map(nextHistoryCount)).toEqual([10, 20, 50, 0]);
+  it("cycles through off, 50, 100 and 200", () => {
+    expect([0, 50, 100, 200].map(nextHistoryCount)).toEqual([50, 100, 200, 0]);
   });
 
   it("captures text, media and files and skips service messages", () => {

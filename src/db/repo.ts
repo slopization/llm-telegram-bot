@@ -263,11 +263,11 @@ export class Repo {
     return row.spent;
   }
 
-  createPending(pending: Omit<PendingRecord, "history" | "createdAt">): void {
+  createPending(pending: Omit<PendingRecord, "createdAt">): void {
     this.db
       .prepare(
-        `INSERT INTO pending (id, chat_id, user_id, node_id, message_id, thread_id, created_at)
-         VALUES (?, ?, ?, ?, ?, ?, ?)`,
+        `INSERT INTO pending (id, chat_id, user_id, node_id, message_id, thread_id, history, created_at)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?)`,
       )
       .run(
         pending.id,
@@ -276,6 +276,7 @@ export class Repo {
         pending.nodeId,
         pending.messageId,
         pending.threadId,
+        pending.history,
         Date.now(),
       );
   }

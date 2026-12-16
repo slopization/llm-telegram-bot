@@ -25,7 +25,13 @@ import { budgetText } from "./budget.ts";
 import { runCode } from "./code-flow.ts";
 import { helpText, startText } from "./commands.ts";
 import type { Deps, TaskInfo } from "./deps.ts";
-import { type HistoryEntry, historyContent, nextHistoryCount, resolveHistory } from "./history.ts";
+import {
+  ASK_HISTORY_DEFAULT,
+  type HistoryEntry,
+  historyContent,
+  nextHistoryCount,
+  resolveHistory,
+} from "./history.ts";
 import {
   allModelsKeyboard,
   decodeSelection,
@@ -212,6 +218,7 @@ async function startConversation(
   );
   const userId = message.from?.id ?? 0;
   const id = randomBytes(6).toString("base64url");
+  const history = message.chat.type === "private" || mode !== undefined ? 0 : ASK_HISTORY_DEFAULT;
   deps.repo.createPending({
     id,
     chatId: message.chat.id,
@@ -219,13 +226,14 @@ async function startConversation(
     nodeId,
     messageId: message.message_id,
     threadId: threadOf(message) ?? null,
+    history,
   });
   await ctx.reply(strings.chooseProvider, {
     reply_markup: providerKeyboard(
       id,
       providerNames(deps),
       recentModel(deps, userId),
-      historyToggle(message.chat.type, 0),
+      historyToggle(message.chat.type, history),
     ),
     reply_parameters: { message_id: message.message_id },
   });

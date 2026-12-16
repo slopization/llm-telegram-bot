@@ -4,7 +4,8 @@ import { strings } from "../strings.ts";
 import { type FileRef, messageFiles } from "../telegram/files.ts";
 import { timeOf } from "../time.ts";
 
-export const HISTORY_OPTIONS: readonly number[] = [0, 10, 20, 50];
+export const HISTORY_OPTIONS: readonly number[] = [0, 50, 100, 200];
+export const ASK_HISTORY_DEFAULT = 100;
 export const HISTORY_FILE_LIMIT = 5;
 const CAPACITY = Math.max(...HISTORY_OPTIONS);
 const ENTRY_CHARS = 1000;

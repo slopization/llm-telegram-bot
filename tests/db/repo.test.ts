@@ -86,7 +86,15 @@ describe("Repo", () => {
 
   it("deletes pending selections once", () => {
     const nodeId = repo.insertNode(node());
-    repo.createPending({ id: "abc", chatId: 1, userId: 10, nodeId, messageId: 5, threadId: null });
+    repo.createPending({
+      id: "abc",
+      chatId: 1,
+      userId: 10,
+      nodeId,
+      messageId: 5,
+      threadId: null,
+      history: 0,
+    });
 
     expect(repo.pending("abc")?.nodeId).toBe(nodeId);
     expect(repo.deletePending("abc")).toBe(true);
@@ -95,11 +103,20 @@ describe("Repo", () => {
 
   it("stores the pending history count and node context", () => {
     const nodeId = repo.insertNode(node());
-    repo.createPending({ id: "abc", chatId: 1, userId: 10, nodeId, messageId: 5, threadId: null });
-    repo.setPendingHistory("abc", 20);
+    repo.createPending({
+      id: "abc",
+      chatId: 1,
+      userId: 10,
+      nodeId,
+      messageId: 5,
+      threadId: null,
+      history: 100,
+    });
+    expect(repo.pending("abc")?.history).toBe(100);
+    repo.setPendingHistory("abc", 200);
     repo.setNodeContext(nodeId, ["[10:00] a: hi"]);
 
-    expect(repo.pending("abc")?.history).toBe(20);
+    expect(repo.pending("abc")?.history).toBe(200);
     expect(repo.node(nodeId)?.context).toEqual(["[10:00] a: hi"]);
   });
 
