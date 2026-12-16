@@ -23,7 +23,7 @@ export const strings = {
   commandUsages: {
     start: "/start",
     help: "/help [명령어]",
-    ask: "/ask 질문 (다른 메시지에 답장하면서 쓰면 그 메시지를 인용해요)",
+    ask: "/ask 질문 (다른 메시지에 답장하면서 쓰면 그 메시지를 인용해요. 그룹에서 /ask 만 보내면 최근 대화에 대해 답해요)",
     summarize:
       "/summarize 링크 또는 글 (링크나 글이 담긴 메시지에 답장하면서 /summarize 만 보내도 돼요)",
     py: "/py 코드 (코드가 담긴 메시지에 답장하면서 /py 만 보내도 돼요)",
@@ -80,6 +80,7 @@ export const strings = {
   taskCancelled: "작업을 취소했어요.",
 
   askUsage: "명령어와 함께 질문을 입력하거나, 내용이 있는 메시지에 답장하며 사용해 주세요.",
+  askHistoryPrompt: "위 대화를 읽고, 지금 이야기되고 있는 내용에 대해 답하거나 의견을 말해 주세요.",
   summarizeUsage:
     "요약할 링크나 글을 명령어와 함께 보내거나, 요약할 메시지에 답장하며 사용해 주세요.",
   replyNeedsText: "봇의 답변에는 내용을 입력해서 답장해 주세요.",

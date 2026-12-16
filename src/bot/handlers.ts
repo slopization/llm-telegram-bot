@@ -299,8 +299,10 @@ async function handleAsk(ctx: Context, deps: Deps, message: Message, args: strin
   const reply = realReply(message);
   const ownFiles = messageFiles(message);
   if (reply === undefined) {
-    if (args === "" && ownFiles.length === 0) await replyText(ctx, strings.askUsage);
-    else await startConversation(ctx, deps, message, args, ownFiles);
+    if (args !== "" || ownFiles.length > 0) {
+      await startConversation(ctx, deps, message, args, ownFiles);
+    } else if (message.chat.type === "private") await replyText(ctx, strings.askUsage);
+    else await startConversation(ctx, deps, message, strings.askHistoryPrompt, ownFiles);
     return;
   }
   const node = deps.repo.nodeByMessage(message.chat.id, reply.message_id);
