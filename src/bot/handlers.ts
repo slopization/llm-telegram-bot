@@ -205,6 +205,7 @@ async function startConversation(
   prompt: string,
   fileRefs: readonly FileRef[],
   mode?: PromptMode,
+  history = 0,
 ) {
   const files = await downloadFiles(ctx, deps, fileRefs);
   if (files === undefined) return;
@@ -218,7 +219,6 @@ async function startConversation(
   );
   const userId = message.from?.id ?? 0;
   const id = randomBytes(6).toString("base64url");
-  const history = message.chat.type === "private" || mode !== undefined ? 0 : ASK_HISTORY_DEFAULT;
   deps.repo.createPending({
     id,
     chatId: message.chat.id,
@@ -302,7 +302,17 @@ async function handleAsk(ctx: Context, deps: Deps, message: Message, args: strin
     if (args !== "" || ownFiles.length > 0) {
       await startConversation(ctx, deps, message, args, ownFiles);
     } else if (message.chat.type === "private") await replyText(ctx, strings.askUsage);
-    else await startConversation(ctx, deps, message, strings.askHistoryPrompt, ownFiles);
+    else {
+      await startConversation(
+        ctx,
+        deps,
+        message,
+        strings.askHistoryPrompt,
+        ownFiles,
+        undefined,
+        ASK_HISTORY_DEFAULT,
+      );
+    }
     return;
   }
   const node = deps.repo.nodeByMessage(message.chat.id, reply.message_id);
