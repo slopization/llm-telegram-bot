@@ -42,6 +42,15 @@ describe("googleCost", () => {
     expect(googleCost("gemini-2.5-flash", searches, "2026-11-23")).toBeCloseTo(0.035);
   });
 
+  it("charges cache writes on Gemini 4 and helium starting 2027-01-12", () => {
+    const writes = usage({ cacheWriteTokens: MILLION });
+
+    expect(googleCost("gemini-helium", writes, "2027-01-11")).toBe(0);
+    expect(googleCost("gemini-helium", writes, "2027-01-12")).toBeCloseTo(1.875);
+    expect(googleCost("gemini-4-carbon", writes, "2027-01-12")).toBeCloseTo(5);
+    expect(googleCost("gemini-3.5-flash-lite", writes, "2027-01-12")).toBe(0);
+  });
+
   it("returns undefined for unknown models", () => {
     expect(googleCost("gemma-4-27b-it", usage(), "2026-11-23")).toBeUndefined();
   });

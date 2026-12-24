@@ -10,6 +10,7 @@ interface ModelPrice {
   base: Price;
   longContext?: Price;
   scheduled?: { from: string; price: Price };
+  cacheWriteFrom?: string;
   searchUsd: number;
   searchPerPrompt?: boolean;
 }
@@ -17,24 +18,35 @@ interface ModelPrice {
 const LONG_CONTEXT_THRESHOLD = 200_000;
 const SEARCH_GEMINI_3 = 14 / 1000;
 const SEARCH_GEMINI_2_5 = 35 / 1000;
+const GEMINI_4_CACHE_WRITE_FROM = "2027-01-12";
+const CACHE_WRITE_MULTIPLIER = 1.25;
 
 const PRICES_PER_MTOK: Record<string, ModelPrice> = {
   "gemini-4-carbon": {
     base: { input: 2, cacheRead: 0.1, output: 10 },
     scheduled: { from: "2026-12-01", price: { input: 4, cacheRead: 0.2, output: 20 } },
+    cacheWriteFrom: GEMINI_4_CACHE_WRITE_FROM,
     searchUsd: SEARCH_GEMINI_3,
   },
   "gemini-4-argon": {
     base: { input: 2, cacheRead: 0.1, output: 10 },
     scheduled: { from: "2026-12-01", price: { input: 4, cacheRead: 0.2, output: 20 } },
+    cacheWriteFrom: GEMINI_4_CACHE_WRITE_FROM,
     searchUsd: SEARCH_GEMINI_3,
   },
   "gemini-4-neon": {
     base: { input: 3, cacheRead: 0.15, output: 15 },
+    cacheWriteFrom: GEMINI_4_CACHE_WRITE_FROM,
     searchUsd: SEARCH_GEMINI_3,
   },
   "gemini-4-hydrogen": {
     base: { input: 1.5, cacheRead: 0.075, output: 7.5 },
+    cacheWriteFrom: GEMINI_4_CACHE_WRITE_FROM,
+    searchUsd: SEARCH_GEMINI_3,
+  },
+  "gemini-helium": {
+    base: { input: 1.5, cacheRead: 0.075, output: 7.5 },
+    cacheWriteFrom: GEMINI_4_CACHE_WRITE_FROM,
     searchUsd: SEARCH_GEMINI_3,
   },
   "gemini-3.8-flash": {
@@ -101,9 +113,14 @@ export function googleCost(model: string, usage: TokenUsage, day: string): numbe
     entry.longContext !== undefined && promptTokens > LONG_CONTEXT_THRESHOLD
       ? entry.longContext
       : priceOn(entry, day);
+  const cacheWritePrice =
+    entry.cacheWriteFrom !== undefined && day >= entry.cacheWriteFrom
+      ? price.input * CACHE_WRITE_MULTIPLIER
+      : 0;
   const tokens =
     usage.inputTokens * price.input +
     usage.cacheReadTokens * price.cacheRead +
+    usage.cacheWriteTokens * cacheWritePrice +
     usage.outputTokens * price.output;
   const searches = entry.searchPerPrompt ? Math.min(usage.webSearches, 1) : usage.webSearches;
   return tokens / 1_000_000 + searches * entry.searchUsd;
